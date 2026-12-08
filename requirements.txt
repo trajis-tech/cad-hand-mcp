@@ -1,0 +1,6 @@
+# Exact versions the installers put into the private runtime (tested together).
+mcp==2.3.0
+ezdxf==1.4.5
+numpy==2.5.5
+# mcp needs cryptography; from 49 on it ships no wheel for Intel Macs, so they keep the last one that has
+cryptography==48.0.1 ; sys_platform == "darwin" and platform_machine == "x86_64"

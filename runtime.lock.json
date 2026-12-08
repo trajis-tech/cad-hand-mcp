@@ -1,0 +1,73 @@
+{
+  "_comment": "Pinned third-party downloads. install.ps1 / install.sh fetch these into ./runtime and verify every SHA-256.",
+  "python": {
+    "version": "3.15.2",
+    "source": "https://github.com/astral-sh/python-build-standalone (release 20261201)",
+    "assets": {
+      "windows-x64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.15.2%2B20261201-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+        "sha256": "7090d58def76409618387254c06a0201a2a6edc87c6cda1e3b743d2449293b8b"
+      },
+      "windows-arm64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.15.2%2B20261201-aarch64-pc-windows-msvc-install_only_stripped.tar.gz",
+        "sha256": "0f9ea75219cd67b5d3c5e2aa940e2a3b12f4fc3393ec724579e21d465b2f5d56"
+      },
+      "linux-x64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.15.2%2B20261201-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+        "sha256": "45b4e4173efa8ffffa57af181517e4d62fed031c26e6dcff7962b356a0e34e21"
+      },
+      "linux-arm64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.15.2%2B20261201-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz",
+        "sha256": "ed8f7de4fd83959d83d58b520ef1eba66362215f391b57dc0f06e531053af66d"
+      },
+      "macos-x64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.15.2%2B20261201-x86_64-apple-darwin-install_only_stripped.tar.gz",
+        "sha256": "509706470d5e0a253d2e1b0c3fecca2d784c2179d39bca328a4b24795ad6de66"
+      },
+      "macos-arm64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.15.2%2B20261201-aarch64-apple-darwin-install_only_stripped.tar.gz",
+        "sha256": "ac90c9e182067ede2a0d1d7009002a10863d3c3ae2ed1a6bf89335c5b055455c"
+      }
+    }
+  },
+  "cadcraft": {
+    "version": "0.21.0",
+    "source": "https://github.com/storytold/cadcraft (MIT OR Apache-2.0)",
+    "assets": {
+      "windows-x64": {
+        "url": "https://github.com/storytold/cadcraft/releases/download/v0.21.0/cadcraft-0.21.0-windows-x64-portable.zip",
+        "sha256": "643844ba39f53e830cc950a31be0219b1768fd9ef250964ce0d417115be79ef2"
+      },
+      "windows-arm64": {
+        "url": "https://github.com/storytold/cadcraft/releases/download/v0.21.0/cadcraft-0.21.0-windows-arm64-portable.zip",
+        "sha256": "54dc4c247cf8ea7dbccdbd5c454bd699a053961bcc6f9a5bad4de9f9a8a2ce6a"
+      },
+      "linux-x64": {
+        "url": "https://github.com/storytold/cadcraft/releases/download/v0.21.0/cadcraft-0.21.0-linux-x86_64.tar.gz",
+        "sha256": "b636a7e7e5a417f3f3425167013b848a9829b961f21372603654a5523524dff4"
+      },
+      "linux-arm64": {
+        "url": "https://github.com/storytold/cadcraft/releases/download/v0.21.0/cadcraft-0.21.0-linux-aarch64.tar.gz",
+        "sha256": "30bef41575004048383aaa0c41009aadc2413dc34ae816d288262d5fb3a515f7"
+      },
+      "macos-x64": {
+        "url": "https://github.com/storytold/cadcraft/releases/download/v0.21.0/cadcraft-cli-0.21.0-macos-universal.zip",
+        "sha256": "18419d96cc384c04c1939c35e3e73fd1958f195440a36d67004469122ff4b202"
+      },
+      "macos-arm64": {
+        "url": "https://github.com/storytold/cadcraft/releases/download/v0.21.0/cadcraft-cli-0.21.0-macos-universal.zip",
+        "sha256": "18419d96cc384c04c1939c35e3e73fd1958f195440a36d67004469122ff4b202"
+      }
+    }
+  },
+  "fonts": {
+    "source": "https://github.com/notofonts/noto-cjk (tag Sans2.004, SIL Open Font License 1.1)",
+    "files": [
+      {
+        "name": "NotoSansCJK-Regular.ttc",
+        "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTC/NotoSansCJK-Regular.ttc",
+        "sha256": "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a"
+      }
+    ]
+  }
+}
