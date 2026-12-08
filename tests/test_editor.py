@@ -229,6 +229,52 @@ class EditorTest(unittest.TestCase):
         out = self.ed.commit("erase a duplicate")
         self.assertEqual(out["removed"], [["LINE", rows[13]["handle"]]])
 
+    def test_a_move_cadcraft_answers_but_does_not_make_is_refused(self):
+        # CADCraft answers move for a 3D solid and leaves it as it was
+        path = self.dir / "solids.dxf"
+        shutil.copyfile(FIXTURES / "solids.dxf", path)
+        before = path.read_bytes()
+        self.ed.open(path)
+        cube = ezdxf.readfile(path).modelspace().query("3DSOLID")[0].dxf.handle.upper()  # the readable one
+        self.ed.run("line", {"points": [[0, 0], [10, 10]]})
+        self.ed.run("move", {"handles": [cube], "delta": [50, 0]})
+        self.assertFalse(self.ed.preview()["would_write"])
+        with self.assertRaisesRegex(EditError, f"move left 3DSOLID {cube} as it was.*3D solids") as caught:
+            self.ed.commit("move the cube")
+        self.assertIn('{"moved": 1}', str(caught.exception))
+        self.assertEqual(len(self.ed.commands), 2)  # still pending
+        self.assertEqual(path.read_bytes(), before)
+        # a command without handles changes the selection (CADCraft selects no 3D solid)
+        self.ed.discard()
+        self.ed.run("line", {"points": [[0, 0], [10, 10]]})
+        line = self.ed.query("query_entities", {"type": "Line", "limit": 1})["entities"][0]["handle"]
+        self.ed.run("select", {"handles": [line]})
+        self.ed.run("rotate", {"base": [0, 0], "angle": 30})
+        self.assertEqual(self.ed.targets[-1][:2], ("rotate", [line.upper()]))
+        self.ed.commit("a rotated line")
+        # moved and moved back, or undone: nothing is claimed of it
+        self.ed.run("line", {"points": [[0, 0], [10, 10]]})
+        self.ed.run("move", {"handles": [cube], "delta": [50, 0]})
+        self.ed.run("move", {"handles": [cube], "delta": [-50, 0]})
+        self.assertEqual(self.ed.commit("a line")["added"][0][0], "LINE")
+        self.ed.run("move", {"handles": [cube], "delta": [50, 0]})
+        self.ed.run("undo", {})
+        self.ed.run("circle", {"center": [0, 0], "radius": 3})
+        self.assertEqual(self.ed.commit("a circle")["added"][0][0], "CIRCLE")
+
+    def test_a_moved_polyline_changes_in_its_vertices(self):
+        # an old-style POLYLINE keeps its points in VERTEX records: its own record stays as it was
+        doc = ezdxf.new("R2000")
+        doc.modelspace().add_polyline3d([(0, 0, 0), (10, 0, 1), (10, 5, 2)])  # CADCraft makes a 2D one an LWPOLYLINE
+        path = self.dir / "polyline.dxf"
+        doc.saveas(path)
+        self.ed.open(path)
+        pl = self.first()
+        self.ed.run("move", {"handles": [pl], "delta": [7, 0]})
+        out = self.ed.commit("move the polyline")
+        self.assertIn("VERTEX", {c[0] for c in out["changed"]})
+        self.assertEqual([round(v.dxf.location.x) for v in ezdxf.readfile(path).modelspace()[0].vertices], [7, 17, 17])
+
     def test_a_dwg_older_than_r13_is_refused(self):
         dwg = self.dir / "old.dwg"
         dwg.write_bytes(b"AC1009" + bytes(4000))

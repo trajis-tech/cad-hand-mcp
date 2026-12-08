@@ -4,14 +4,20 @@ session, and written to disk only by commit.
 A commit saves CADCraft's state after the edits (theirs) next to its save from before them
 (base), splices the difference into the drawing file (splice.py), runs the checks (checks.py),
 and only when they pass writes the drawing and records the revision in its history
-(history.py). A drawing cad-hand cannot splice into (a DWG, a version CADCraft saves as
-another, a new drawing) is written whole as CADCraft saves it: from a DWG and for a new
-drawing that is the only way, for another version only when asked (upgrade).
+(history.py). It also refuses when a command that changes entities in place (move, rotate,
+scale...) left one of them as it was: CADCraft answers such a command for a 3D solid or a
+proxy entity as if it had moved it.
+
+A drawing cad-hand cannot splice into (a DWG, a version CADCraft saves as another, a new
+drawing) is written whole as CADCraft saves it: from a DWG and for a new drawing that is the
+only way, for another version only when asked (upgrade).
 """
 
 from __future__ import annotations
 
+import json
 import os
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +30,16 @@ from .history import History, HistoryError, sha256
 
 KEEP = 2000  # entries of each change list a revision keeps (the counts are always whole)
 INFO_LIST = 200  # names a drawing summary lists of each kind (layers, blocks...)
+
+# Commands that change the entities they are given (or the selection) in place. CADCraft answers
+# them for any entity, yet leaves some as they were (3D solids, regions and bodies, whose ACIS
+# data it does not transform, and proxy entities), so a commit checks that each one did change.
+IN_PLACE = {"move", "rotate", "scale", "align", "grip.rotate", "grip.scale", "grip.mirror"}
+# after these, what each command before them changed is no longer known
+FORGETS = {"undo", "redo", "mredo", "oops"}
+ACIS = {"3DSOLID", "BODY", "REGION", "SURFACE", "EXTRUDEDSURFACE", "LOFTEDSURFACE", "NURBSURFACE",
+        "PLANESURFACE", "REVOLVEDSURFACE", "SWEPTSURFACE"}
+PROXY = {"ACAD_PROXY_ENTITY"}  # another application's object (an AutoCAD Mechanical part, say)
 
 
 class EditError(Exception):
@@ -59,6 +75,7 @@ class Editor:
         self.upgrade_needed = False  # whole because CADCraft saves another version than the file's
         self.dwg_left_out: list[str] = []  # what CADCraft says it left out reading the DWG opened
         self.commands: list[list[Any]] = []
+        self.targets: list[tuple[str, list[str], Any]] = []  # per command: (id, what it changes in place, answer)
         self._aliases: dict[str, str] | None = None
 
     # ---- the drawing -----------------------------------------------------------------------
@@ -180,8 +197,10 @@ class Editor:
         if why:
             raise EditError(f"{why} cad-hand writes the drawing only with commit, and opens drawings with "
                             "open_drawing.")
+        targets = self._in_place(cid, params)  # before it runs: it may change the selection
         result = self.cc.execute(command, params)
         self.commands.append([command, params])
+        self.targets.append((cid, targets, result))
         return result
 
     def query(self, tool: str, params: dict | None = None) -> Any:
@@ -202,6 +221,9 @@ class Editor:
             _data, rep = splice.splice(original.read_bytes(), self._base.read_bytes(), theirs.read_bytes())
         except splice.SpliceError as e:
             return {"would_write": False, "why": str(e)}
+        missed = self._not_changed(rep)
+        if missed:
+            return {"would_write": False, "why": missed, **_changes(rep, 50)}
         return {"would_write": True, "written_whole": self.whole,
                 **({"left_out_of_dwg": self.dwg_left_out} if self.dwg_left_out else {}), **_changes(rep, 50)}
 
@@ -212,7 +234,7 @@ class Editor:
             self._engine_new()
         else:
             self._engine_open(self.opened)
-        dropped, self.commands = len(self.commands), []
+        dropped, self.commands, self.targets = len(self.commands), [], []
         return {"discarded_commands": dropped, **self.status()}
 
     def commit(self, message: str, upgrade: bool = False) -> dict:
@@ -229,8 +251,11 @@ class Editor:
         result = self.work / "result.dxf"
         original = self._base if self.whole else self.drawing
         out = checks.write(self.cc, original, self._base, theirs, result)
+        missed = self._not_changed(out.report)
+        if missed:
+            raise EditError(f"not written, the edits are still pending (discard drops them): {missed}")
         if out.report is not None and not (out.report.added or out.report.removed or out.report.changed):
-            self.commands = []
+            self.commands, self.targets = [], []
             raise EditError("the commands run since the drawing was opened or last committed changed nothing in it: "
                             "nothing to commit")
         if not out.ok:
@@ -320,7 +345,66 @@ class Editor:
 
     def _save_base(self) -> None:
         self._save("base.dxf")
-        self.commands = []
+        self.commands, self.targets = [], []
+
+    def _in_place(self, cid: str, params: dict) -> list[str]:
+        """Handles of the entities a command changes in place: those it names, or the selection."""
+        if params.get("copy") or not (cid in IN_PLACE or (cid == "mirror" and params.get("erase"))
+                                      or (cid == "grip.move" and params.get("mode") == "move")):
+            return []
+        named = params.get("handles")
+        if named is None and params.get("handle"):
+            named = [params["handle"]]
+        if named is None:
+            try:
+                named = (self.cc.call("inspect_drawing", {}).json() or {}).get("selection") or []
+            except CadCraftError:
+                return []
+        return [h.upper() for h in named if isinstance(h, str)]
+
+    def _not_changed(self, rep: splice.Report | None) -> str | None:
+        """What a command was to change in place and CADCraft's save after the edits has as
+        before them, said as the reason not to write. An entity two commands change is left
+        out (moved there and back), and so is all before an undo or redo."""
+        if rep is None:
+            return None
+        start = max((i + 1 for i, (cid, _t, _a) in enumerate(self.targets) if cid in FORGETS), default=0)
+        mine = self.targets[start:]
+        times = Counter(h for _cid, hs, _a in mine for h in set(hs))
+        done = {h.upper() for _k, _t, h in rep.added + rep.removed + rep.changed if h}
+        missed = [(cid, [h for h in hs if times[h] == 1 and h not in done], answer) for cid, hs, answer in mine]
+        missed = [m for m in missed if m[1]]
+        if not missed:
+            return None
+        # an entity whose points are in records of its own (a POLYLINE's VERTEX records) changes
+        # in them: its own record stays as it was. They are matched by key, since CADCraft
+        # numbers them anew when it saves.
+        base = splice.Dxf(self._base.read_bytes())
+        keys = {k for k, _t, _h in rep.added + rep.removed + rep.changed}
+        def changed(h: str) -> bool:
+            r = base.by_handle.get(h)
+            return r is not None and any(c.key in keys for c in r.children)
+        missed = [(cid, [h for h in hs if not changed(h)], answer) for cid, hs, answer in missed]
+        missed = [m for m in missed if m[1]]
+        if not missed:
+            return None
+        def kind(h: str) -> str:
+            r = base.by_handle.get(h)
+            return r.type if r is not None else "entity"
+        parts, acis, proxy = [], False, False
+        for cid, hs, answer in missed[:5]:
+            types = [kind(h) for h in hs]
+            acis |= any(t in ACIS for t in types)
+            proxy |= any(t in PROXY for t in types)
+            said = json.dumps(answer, ensure_ascii=False, default=str)[:120] if answer is not None else "nothing"
+            parts.append(f"{cid} left {', '.join(f'{t} {h}' for t, h in zip(types[:10], hs[:10]))}"
+                         f"{f' and {len(hs) - 10} more' if len(hs) > 10 else ''} as it was (CADCraft answered {said})")
+        why = "; ".join(parts) + (f"; and {len(missed) - 5} more commands" if len(missed) > 5 else "")
+        cannot = (["3D solids, regions and bodies (their ACIS data)"] if acis else []) + \
+            (["proxy entities (objects another application made)"] if proxy else [])
+        if cannot:
+            why += f". CADCraft does not move, rotate or scale {' or '.join(cannot)}, though it answers as if it did"
+        return why + ". Discard, then run the commands again without those entities."
 
     def _engine_open(self, path: Path) -> dict:
         opened = self.cc.call("open", {"path": str(path)}).json() or {}
@@ -350,6 +434,7 @@ class Editor:
                 self.notice = (f"CADCraft stopped and was started again. The drawing was read again and "
                                f"{i} of the {len(commands)} commands since the last commit ran again; "
                                f"'{command}' failed this time ({e}), so it and the ones after it were dropped.")
+                del self.targets[i:]
                 return
             self.commands.append([command, params])
         if commands:
