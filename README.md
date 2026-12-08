@@ -2,6 +2,10 @@
 
 **An MCP server that lets an AI create and edit DXF drawings, and keeps every version.**
 
+> **In development, with no release yet.** The design is being extended before the first
+> release. What follows describes the code as it is now; it can be cloned and run as described
+> under [Development](#development).
+
 cad-hand runs CADCraft's 400+ AutoCAD-style commands on a drawing. Nothing reaches the file until
 the AI commits. A commit writes only what the edit changed, keeps every other byte of the file,
 and is written only after three checks pass. Every version is kept next to the drawing.
