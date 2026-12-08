@@ -236,6 +236,9 @@ The variable names are shared with cad-eye, which reads the same ones.
 - It edits through CADCraft's commands, so it can do what CADCraft can. When CADCraft itself gets
   an edit wrong, the checks refuse to write it. Two known cases are purging a table's block that
   is still in use and copying multi-column MTEXT.
+- CADCraft does not move, rotate or scale 3D solids, regions, bodies and proxy entities (objects
+  another application made, such as AutoCAD Mechanical parts), though it answers as if it had. A
+  commit after such a command is refused and names the entities it left as they were.
 - A commit reads the file several times: CADCraft and ezdxf each read the result, and ezdxf also
   reads the original. On a 200,000-entity drawing (48 MB) a commit takes 70 to 85 s; on ordinary
   drawings, under a second.

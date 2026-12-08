@@ -163,6 +163,7 @@ cad-hand 和 cad-eye 共用 `src/cad_core`（CADCraft 用戶端、ezdxf 讀檔�
 
 - cad-hand 只寫 DXF：DWG 的修改會寫進同名的 DXF。
 - 它透過 CADCraft 的指令編輯，所以 CADCraft 做得到的它才做得到。CADCraft 自己把某個修改寫錯時，檢查會拒絕寫入。已知的兩種情況是清除（purge）仍在使用中的表格圖塊，以及複製多欄 MTEXT。
+- CADCraft 不會移動、旋轉或縮放 3D 實體、面域（region）、本體（body）和代理物件（其他應用程式建立的物件，例如 AutoCAD Mechanical 的零件），卻回報已經做了。這類指令之後的 commit 會被拒絕，並列出沒有改到的圖元。
 - 每次提交都要讀檔好幾次：CADCraft 和 ezdxf 各讀一次結果，ezdxf 還要讀一次原檔。20 萬個圖元的圖（48 MB），一次提交約需 70 到 85 秒；一般的圖不到 1 秒。
 - 已在 Windows x64 和 Linux x64 測試，macOS（Apple Silicon）也在 CI 通過測試和下載檔的安裝。Windows ARM、Linux ARM 和 Intel Mac 版本已固定好下載來源，但還沒測試。
 
