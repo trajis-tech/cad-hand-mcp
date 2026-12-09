@@ -30,7 +30,7 @@ cad-hand 用 CADCraft 的 400 多個 AutoCAD 風格指令編輯圖面。AI 提�
 | `find_commands` | 用指令名稱、標籤或別名的一部分搜尋 CADCraft 指令，並列出 JSON 參數 |
 | `run_command` | 對圖面執行指令；修改在提交前都只是暫存。會開啟、讀取或寫入檔案的指令會被拒絕 |
 | `entities` / `find_text` | 圖元的 handle 和幾何（可依類型、圖層、範圍或選取篩選），以及文字和它們的 handle |
-| `look` | 編輯中圖面的圖片，全圖或指定範圍 |
+| `look` | 編輯中圖面的圖片，全圖或指定範圍（未指定大小時為 1372 x 896 像素，所有 Claude 模型都不會縮小） |
 | `preview` | 提交時會新增、刪除、修改哪些記錄，但不寫入 |
 | `commit` | 所有檢查都通過才寫入未提交的修改，並記錄成一個版本 |
 | `discard` | 放棄未提交的修改 |
@@ -110,7 +110,7 @@ cad-hand 透過 stdio 使用 MCP。安裝資料夾裡的執行檔在 Windows 是
 **Claude Code**
 
 ```sh
-claude mcp add cad-hand -- "D:\path\to\cad-hand-2.0.0\cad-hand-mcp.cmd"
+claude mcp add cad-hand -- "D:\path\to\cad-hand-2.0.1\cad-hand-mcp.cmd"
 ```
 
 **Claude Desktop、Cursor、VS Code 等**（JSON 設定）：
@@ -118,7 +118,7 @@ claude mcp add cad-hand -- "D:\path\to\cad-hand-2.0.0\cad-hand-mcp.cmd"
 ```json
 {
   "mcpServers": {
-    "cad-hand": { "command": "D:\\path\\to\\cad-hand-2.0.0\\cad-hand-mcp.cmd" }
+    "cad-hand": { "command": "D:\\path\\to\\cad-hand-2.0.1\\cad-hand-mcp.cmd" }
   }
 }
 ```

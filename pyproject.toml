@@ -1,6 +1,6 @@
 [project]
 name = "cad-hand-mcp"
-version = "2.0.0"
+version = "2.0.1"
 description = "An MCP server that lets an AI create and edit DXF drawings: CADCraft's commands, writes that keep every untouched byte of the file and pass three checks, and every version kept"
 readme = "README.md"
 license = "MIT"

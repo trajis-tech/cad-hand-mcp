@@ -30,6 +30,9 @@ from .history import History, HistoryError, sha256
 
 KEEP = 2000  # entries of each change list a revision keeps (the counts are always whole)
 INFO_LIST = 200  # names a drawing summary lists of each kind (layers, blocks...)
+# A picture's size when look is not given one: 1372 x 896 px is 49 x 32 patches of 28 px, the
+# largest image every Claude model reads without shrinking it (1568 patches, 1568 px a side).
+LOOK_SIZE = (1372, 896)
 
 # Commands that change the entities they are given (or the selection) in place. CADCraft answers
 # them for any entity, yet leaves some as they were (3D solids, regions and bodies, whose ACIS
@@ -170,15 +173,12 @@ class Editor:
 
     def look(self, window: list[list[float]] | None = None, width: int | None = None,
              height: int | None = None, background: str | None = None) -> bytes:
-        """CADCraft's picture of the drawing in the session, pending edits included."""
+        """CADCraft's picture of the drawing in the session, pending edits included, LOOK_SIZE
+        unless a size is given."""
         self._need_drawing()
-        args: dict[str, Any] = {}
+        args: dict[str, Any] = {"width": width or LOOK_SIZE[0], "height": height or LOOK_SIZE[1]}
         if window:
             args["window"] = window
-        if width:
-            args["width"] = width
-        if height:
-            args["height"] = height
         if background:
             args["background"] = background
         res = self.cc.call("render", args)
