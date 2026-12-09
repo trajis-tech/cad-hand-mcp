@@ -44,7 +44,7 @@ An edit goes like this:
 | `find_commands` | Find CADCraft commands by part of their id, label or alias, with their JSON parameters |
 | `run_command` | Run a command on the drawing; the edit stays pending until commit. Commands that open, read or write files are refused |
 | `entities` / `find_text` | Entities with handles and geometry (by type, layer, window or selection), and texts with their handles |
-| `look` | A picture of the drawing as edited, whole or a window |
+| `look` | A picture of the drawing as edited, whole or a window (1372 x 896 px unless sized: the largest every Claude model reads unshrunk) |
 | `preview` | What a commit would add, remove and change, without writing |
 | `commit` | Write the pending edits if every check passes, and record a revision |
 | `discard` | Drop the pending edits |
@@ -163,7 +163,7 @@ on Linux/macOS, in the folder you installed it in.
 **Claude Code**
 
 ```sh
-claude mcp add cad-hand -- "/path/to/cad-hand-2.0.0/cad-hand-mcp"    # Windows: ...\cad-hand-mcp.cmd
+claude mcp add cad-hand -- "/path/to/cad-hand-2.0.1/cad-hand-mcp"    # Windows: ...\cad-hand-mcp.cmd
 ```
 
 **Claude Desktop, Cursor, VS Code and other clients** (JSON config):
@@ -171,7 +171,7 @@ claude mcp add cad-hand -- "/path/to/cad-hand-2.0.0/cad-hand-mcp"    # Windows: 
 ```json
 {
   "mcpServers": {
-    "cad-hand": { "command": "C:\\path\\to\\cad-hand-2.0.0\\cad-hand-mcp.cmd" }
+    "cad-hand": { "command": "C:\\path\\to\\cad-hand-2.0.1\\cad-hand-mcp.cmd" }
   }
 }
 ```

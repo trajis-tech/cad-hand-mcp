@@ -275,11 +275,13 @@ def find_text(
 @_guard
 def look(
     window: Window = None,
-    width: Annotated[int | None, Field(description="Picture width in pixels")] = None,
-    height: Annotated[int | None, Field(description="Picture height in pixels")] = None,
+    width: Annotated[int | None, Field(description="Picture width in pixels (default 1372)")] = None,
+    height: Annotated[int | None, Field(description="Picture height in pixels (default 896)")] = None,
     background: Annotated[Literal["dark", "white", "paper"] | None, Field(description="Default dark")] = None,
 ) -> list:
-    """Picture of the drawing being edited, pending edits included: all of it, or a window."""
+    """Picture of the drawing being edited, pending edits included: all of it, or a window.
+    The default 1372 x 896 px is the largest every Claude model reads without shrinking it;
+    models that read high-resolution images (Claude 4.7 and later) read up to 2576 px a side."""
     ed = editor()
     png = ed.look(window, width, height, background)
     return [Image(data=png, format="png"), _json({"pending_commands": len(ed.commands)})]

@@ -4,6 +4,7 @@ else does."""
 import io
 import re
 import shutil
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,6 +55,15 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(hist.read(1), self.dxf.read_bytes())
         self.assertEqual(hist.revisions()[1]["commands"], [["move", {"handles": [h], "delta": [5, 0]}]])
         self.assertEqual(len(ezdxf.read(io.StringIO(self.dxf.read_text(encoding="utf-8"))).audit().errors), 0)
+
+    def test_look_is_sized_for_every_model(self):
+        self.ed.open(self.dxf)
+
+        def size(png: bytes) -> tuple[int, int]:
+            return struct.unpack(">II", png[16:24])  # the PNG header's width and height
+
+        self.assertEqual(size(self.ed.look()), (1372, 896))  # 49 x 32 patches: no model shrinks it
+        self.assertEqual(size(self.ed.look(width=800, height=600)), (800, 600))
 
     def test_commands_that_touch_files_are_refused(self):
         self.ed.open(self.dxf)
